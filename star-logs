@@ -443,8 +443,33 @@ printf "%s\n" "${green}✔"
 
 if [[ $(cat /sys/class/dmi/id/bios_vendor) == "coreboot" ]]; then
 	printf "%-35s" "${normal}NVRAM:"
-	command_to_file "$log_dir/nvram.txt" nvramtool -a
-	printf "%s\n" "${green}✔"
+	if ! command -v nvramtool &> /dev/null; then
+		(printf "nvramtool is not installed.\n") > "$log_dir/nvram.txt"
+		printf "nvramtool is not installed.\n"
+	else
+		# Keep command substitution from stripping trailing newlines.
+		nvram_output="$(
+			nvramtool -a 2> "$log_dir/nvram.txt"
+			status=$?
+			printf .
+			exit "$status"
+		)"
+		nvram_status=$?
+		nvram_output=${nvram_output%.}
+		IFS= read -r -d '' nvram_warning < "$log_dir/nvram.txt"
+		if [[ -n "$nvram_output" && -n "$nvram_warning" && "$nvram_warning" != *$'\n' ]]; then
+			nvram_output=$'\n'"$nvram_output"
+		fi
+
+		# A file size limit can kill the writer with SIGXFSZ.
+		if ! (printf "%s" "$nvram_output") >> "$log_dir/nvram.txt" || [ "$nvram_status" -ne 0 ]; then
+			printf "NVRAM capture failed.\n"
+		elif [[ "$nvram_output" =~ [^[:space:]] ]]; then
+			printf "%s\n" "${green}✔"
+		else
+			printf "No NVRAM settings returned.\n"
+		fi
+	fi
 fi
 
 if command -v snap &> /dev/null; then
