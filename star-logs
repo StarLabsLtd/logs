@@ -28,7 +28,7 @@ if [ "$EUID" -ne 0 ];then
 	exit 1
 fi
 
-CBMEM_URL="https://raw.githubusercontent.com/StarLabsLtd/firmware/refs/heads/26.06/binaries/cbmem"
+CBMEM_URL="https://raw.githubusercontent.com/StarLabsLtd/firmware/main/binaries/cbmem"
 
 function get_cbmem_binary() {
 	local cbmem_path="/tmp/starlabs-cbmem"
